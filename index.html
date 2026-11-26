@@ -73,10 +73,14 @@ const eur=n=>Number(n||0).toLocaleString("it-IT",{style:"currency",currency:"EUR
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cName=id=>(db.contacts.find(x=>x.id===id)||{}).n||"—",pObj=id=>db.products.find(x=>x.id===id)||{n:"—",p:0};
 const qTot=q=>pObj(q.pr).p*q.q*1.22;
+const MAND=["Powering","Rps","Effetre Energia","F.G. Wilson"],TIPI=["Gruppo elettrogeno","Gruppo frigo"];
+const sug=(k,b)=>[...new Set([...b,...[].concat(db.leads,db.contacts,db.products).map(x=>x[k]).filter(Boolean)])];
+const spec=o=>{if(!o||!o.pw)return"";const fr=o.tp==="Gruppo frigo";return (fr?"Frigo ":"GE ")+o.pw+(fr?" kW":" kVA")+(fr&&o.dt?" · ΔT "+o.dt+" °C":"")};
+const info=o=>[o.m,o.z,spec(o)].filter(Boolean).join(" · ");
 const VIEWS={
-crm:{t:"Trattative",b:"Nuova trattativa",k:"leads",f:()=>[["t","Titolo"],["c","Cliente"],["v","Valore (€)","number"],["s","Fase","select",ST.map((x,i)=>[i,x])]],def:{t:"",c:"",v:0,s:0}},
-contacts:{t:"Contatti",b:"Nuovo contatto",k:"contacts",f:()=>[["n","Nome"],["az","Azienda"],["em","Email"],["tel","Telefono"]],def:{n:"",az:"",em:"",tel:""}},
-products:{t:"Prodotti",b:"Nuovo prodotto",k:"products",f:()=>[["n","Nome"],["sku","Codice"],["p","Prezzo (€)","number"]],def:{n:"",sku:"",p:0}},
+crm:{t:"Trattative",b:"Nuova trattativa",k:"leads",f:()=>[["t","Titolo"],["c","Cliente"],["v","Valore (€)","number"],["s","Fase","select",ST.map((x,i)=>[i,x])],["tp","Tipo di gruppo","select",TIPI.map(x=>[x,x])],["pw","Potenza (kVA)","number"],["dt","ΔT di esercizio (°C)","number"],["m","Mandante o marchio","dl",sug("m",MAND)],["z","Zona o provincia","dl",sug("z",["Piemonte","Liguria"])]],def:{t:"",c:"",v:0,s:0,tp:TIPI[0],pw:0,dt:0,m:"",z:""}},
+contacts:{t:"Contatti",b:"Nuovo contatto",k:"contacts",f:()=>[["n","Nome"],["az","Azienda"],["em","Email"],["tel","Telefono"],["z","Zona o provincia","dl",sug("z",["Piemonte","Liguria"])],["m","Mandante o marchio","dl",sug("m",MAND)]],def:{n:"",az:"",em:"",tel:"",z:"",m:""}},
+products:{t:"Prodotti",b:"Nuovo prodotto",k:"products",f:()=>[["n","Nome"],["sku","Codice"],["p","Prezzo (€)","number"],["tp","Tipo di gruppo","select",TIPI.map(x=>[x,x])],["pw","Potenza (kVA)","number"],["dt","ΔT di esercizio (°C)","number"],["m","Mandante o marchio","dl",sug("m",MAND)]],def:{n:"",sku:"",p:0,tp:TIPI[0],pw:0,dt:0,m:""}},
 quotes:{t:"Preventivi",b:"Nuovo preventivo",k:"quotes",f:()=>[["cl","Cliente","select",db.contacts.map(c=>[c.id,c.n])],["pr","Prodotto","select",db.products.map(p=>[p.id,p.n])],["q","Quantità","number"],["st","Stato","select",["Bozza","Inviato","Confermato"].map(x=>[x,x])]],def:{cl:"",pr:"",q:1,st:"Bozza"}}
 };
 function nav(){const n={crm:db.leads.length,contacts:db.contacts.length,products:db.products.length,quotes:db.quotes.length};
@@ -84,17 +88,18 @@ $("#nav").innerHTML="<h1>Gestionale</h1>"+Object.keys(VIEWS).map(k=>`<button dat
 function render(){nav();const V=VIEWS[view];$("#ttl").textContent=V.t;$("#add").textContent=V.b;let h="";
 if(view==="crm"){const tot=db.leads.reduce((a,l)=>a+Number(l.v),0),won=db.leads.filter(l=>l.s===3).reduce((a,l)=>a+Number(l.v),0);
 h=`<div class="kpi"><div><b>${eur(tot)}</b><span>In pipeline</span></div><div><b>${eur(won)}</b><span>Vinto</span></div></div><div style="overflow-x:auto"><div class="kan">`+ST.map((s,i)=>{const L=db.leads.filter(l=>l.s===i);
-return `<div class="col"><h3>${s}<span>${eur(L.reduce((a,l)=>a+Number(l.v),0))}</span></h3>`+L.map(l=>`<div class="card" tabindex="0" data-e="${l.id}"><b>${esc(l.t)}</b><span>${esc(l.c)} · ${eur(l.v)}</span><div class="mv">${i>0?`<button data-m="${l.id}" data-d="-1">‹ Indietro</button>`:""}${i<3?`<button data-m="${l.id}" data-d="1">Avanti ›</button>`:""}</div></div>`).join("")+"</div>"}).join("")+"</div></div>"}
-else{const rows=db[V.k];const H={contacts:["Nome","Azienda","Email","Telefono"],products:["Nome","Codice","Prezzo"],quotes:["Cliente","Prodotto","Q.tà","Totale IVA incl.","Stato"]}[view];
-const R=r=>view==="contacts"?[r.n,r.az,r.em,r.tel]:view==="products"?[r.n,r.sku,eur(r.p)]:[cName(r.cl),pObj(r.pr).n,r.q,eur(qTot(r)),`<span class="tag">${esc(r.st)}</span>`];
+return `<div class="col"><h3>${s}<span>${eur(L.reduce((a,l)=>a+Number(l.v),0))}</span></h3>`+L.map(l=>`<div class="card" tabindex="0" data-e="${l.id}"><b>${esc(l.t)}</b><span>${esc(l.c)} · ${eur(l.v)}</span>${info(l)?`<br><span>${esc(info(l))}</span>`:""}<div class="mv">${i>0?`<button data-m="${l.id}" data-d="-1">‹ Indietro</button>`:""}${i<3?`<button data-m="${l.id}" data-d="1">Avanti ›</button>`:""}</div></div>`).join("")+"</div>"}).join("")+"</div></div>"}
+else{const rows=db[V.k];const H={contacts:["Nome","Azienda","Email","Telefono","Zona","Mandante"],products:["Nome","Codice","Dati tecnici","Mandante","Prezzo"],quotes:["Cliente","Prodotto","Q.tà","Totale IVA incl.","Stato"]}[view];
+const R=r=>view==="contacts"?[r.n,r.az,r.em,r.tel,r.z,r.m]:view==="products"?[r.n,r.sku,spec(r),r.m,eur(r.p)]:[cName(r.cl),pObj(r.pr).n+(spec(pObj(r.pr))?" · "+spec(pObj(r.pr)):""),r.q,eur(qTot(r)),`<span class="tag">${esc(r.st)}</span>`];
 h=rows.length?`<div class="wrap"><table><tr>${H.map(x=>`<th>${x}</th>`).join("")}</tr>`+rows.map(r=>`<tr class="r" tabindex="0" data-e="${r.id}">${R(r).map((c,i)=>`<td>${i===4&&view==="quotes"?c:esc(c)}</td>`).join("")}</tr>`).join("")+"</table></div>":`<div class="empty">Ancora nessun elemento. Tocca “${V.b}” per aggiungerne uno.</div>`}
 $("#v").innerHTML=h}
 function form(id){const V=VIEWS[view],list=db[V.k];let it=id?list.find(x=>x.id===id):null;
 if(view==="quotes"&&(!db.contacts.length||!db.products.length)){alert("Aggiungi prima almeno un contatto e un prodotto.");return}
 const val=it||{...V.def,...(view==="quotes"?{cl:db.contacts[0].id,pr:db.products[0].id}:{})};
-$("#frm").innerHTML=`<h2 style="margin:0">${it?"Modifica":V.b}</h2>`+V.f().map(([k,l,t,o])=>`<label for="f_${k}">${l}</label>`+(t==="select"?`<select id="f_${k}">${o.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(val[k])?"selected":""}>${esc(b)}</option>`).join("")}</select>`:`<input id="f_${k}" type="${t==="number"?"number":"text"}" inputmode="${t==="number"?"decimal":"text"}" value="${esc(val[k])}">`)).join("")+`<div class="act">${it?'<button type="button" class="btn del" id="del">Elimina</button>':""}<button type="button" class="btn sec" id="cx">Annulla</button><button type="button" class="btn" id="ok">Salva</button></div>`;
+$("#frm").innerHTML=`<h2 style="margin:0">${it?"Modifica":V.b}</h2>`+V.f().map(([k,l,t,o])=>`<label for="f_${k}">${l}</label>`+(t==="select"?`<select id="f_${k}">${o.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(val[k])?"selected":""}>${esc(b)}</option>`).join("")}</select>`:`<input id="f_${k}" type="${t==="number"?"number":"text"}" inputmode="${t==="number"?"decimal":"text"}" value="${esc(val[k])}"${t==="dl"?` list="dl_${k}" autocomplete="off"`:""}>${t==="dl"?`<datalist id="dl_${k}">${o.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`:""}`)).join("")+`<div class="act">${it?'<button type="button" class="btn del" id="del">Elimina</button>':""}<button type="button" class="btn sec" id="cx">Annulla</button><button type="button" class="btn" id="ok">Salva</button></div>`;
 $("#cx").onclick=()=>$("#dlg").close();
-$("#ok").onclick=()=>{const o=it||{id:uid()};V.f().forEach(([k,,t])=>{let v=$("#f_"+k).value;if(t==="number")v=parseFloat(v)||0;else if(k==="s")v=+v;o[k]=v});if(view==="crm")o.s=+o.s;if(!it)list.push(o);save();$("#dlg").close();render()};
+$("#ok").onclick=()=>{const o=it||{id:uid()};V.f().forEach(([k,,t])=>{let v=$("#f_"+k).value;if(t==="number")v=parseFloat(v)||0;else if(k==="s")v=+v;o[k]=v});if(view==="crm")o.s=+o.s;if("tp" in o&&o.tp!=="Gruppo frigo")o.dt=0;if(!it)list.push(o);save();$("#dlg").close();render()};
+const T=$("#f_tp");if(T){const sync=()=>{const fr=T.value==="Gruppo frigo";document.querySelector('label[for="f_pw"]').textContent=fr?"Potenza (kW)":"Potenza (kVA)";document.querySelector('label[for="f_dt"]').style.display=$("#f_dt").style.display=fr?"":"none"};T.onchange=sync;sync()}
 if(it)$("#del").onclick=()=>{db[V.k]=list.filter(x=>x.id!==id);save();$("#dlg").close();render()};
 $("#dlg").showModal()}
 document.addEventListener("click",e=>{const v=e.target.closest("[data-v]");if(v){view=v.dataset.v;render();return}
@@ -104,7 +109,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"){const ed=e.target.cl
 $("#add").onclick=()=>form();
 const dl=(n,t,m)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
 const day=()=>new Date().toISOString().slice(0,10);
-const SYN={n:["nome","name","nominativo","nome e cognome","cognome e nome","contatto","referente"],az:["azienda","società","societa","ragione sociale","company","ditta"],em:["email","e-mail","mail","posta elettronica"],tel:["telefono","tel","cellulare","cell","phone","mobile"]};
+const SYN={n:["nome","name","nominativo","nome e cognome","cognome e nome","contatto","referente"],az:["azienda","società","societa","ragione sociale","company","ditta"],em:["email","e-mail","mail","posta elettronica"],tel:["telefono","tel","cellulare","cell","phone","mobile"],z:["zona","provincia","regione","città","citta","area"],m:["mandante","marchio","brand"]};
 function parseCSV(t){t=t.replace(/^\ufeff/,"");const first=t.split(/\r?\n/)[0]||"";const sep=[";",",","\t"].map(s=>[s,first.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
 const rows=[];let r=[],c="",q=false;
 for(let i=0;i<t.length;i++){const ch=t[i];
@@ -119,18 +124,18 @@ function mapRows(rows){const h=rows[0].map(x=>x.trim().toLowerCase()),idx={};
 for(const k in SYN){const i=h.findIndex(x=>SYN[k].includes(x));if(i>=0)idx[k]=i}
 let body=rows.slice(1);
 if(!Object.keys(idx).length){idx.n=0;idx.az=1;idx.em=2;idx.tel=3;body=rows}
-return body.map(r=>{const o={};for(const k of ["n","az","em","tel"])o[k]=idx[k]>=0?(r[idx[k]]||"").trim():"";return o}).filter(o=>o.n||o.az||o.em)}
+return body.map(r=>{const o={};for(const k of ["n","az","em","tel","z","m"])o[k]=idx[k]>=0?(r[idx[k]]||"").trim():"";return o}).filter(o=>o.n||o.az||o.em)}
 const ckey=o=>o.em?o.em.toLowerCase():((o.n||"")+"|"+(o.az||"")).toLowerCase();
 async function readText(f){const b=await f.arrayBuffer();try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch(e){return new TextDecoder("windows-1252").decode(b)}}
 function preview(list){const have=new Set(db.contacts.map(ckey)),seen=new Set(),fresh=[];let dup=0;
 list.forEach(o=>{const k=ckey(o);if(have.has(k)||seen.has(k))dup++;else{seen.add(k);fresh.push(o)}});
-$("#frm").innerHTML=`<h2 style="margin:0">Anteprima importazione</h2><p>Righe lette: <b>${list.length}</b><br>Nuovi contatti: <b>${fresh.length}</b><br>Già presenti o doppi (saltati): <b>${dup}</b></p>`+(fresh.length?`<div class="wrap"><table style="min-width:0">${fresh.slice(0,5).map(o=>`<tr><td>${esc(o.n)}<br><small>${esc(o.az)}</small></td><td><small>${esc(o.em)}<br>${esc(o.tel)}</small></td></tr>`).join("")}</table></div><p style="color:var(--mut);font-size:14px">Controlla le prime righe: se le colonne sono sbagliate, annulla e correggi il file.</p>`:"")+`<div class="act"><button type="button" class="btn sec" id="cx">Annulla</button>${fresh.length?'<button type="button" class="btn" id="go">Importa '+fresh.length+'</button>':""}</div>`;
+$("#frm").innerHTML=`<h2 style="margin:0">Anteprima importazione</h2><p>Righe lette: <b>${list.length}</b><br>Nuovi contatti: <b>${fresh.length}</b><br>Già presenti o doppi (saltati): <b>${dup}</b></p>`+(fresh.length?`<div class="wrap"><table style="min-width:0">${fresh.slice(0,5).map(o=>`<tr><td>${esc(o.n)}<br><small>${esc(o.az)}</small></td><td><small>${esc(o.em)}<br>${esc(o.tel)}<br>${esc([o.z,o.m].filter(Boolean).join(" · "))}</small></td></tr>`).join("")}</table></div><p style="color:var(--mut);font-size:14px">Controlla le prime righe: se le colonne sono sbagliate, annulla e correggi il file.</p>`:"")+`<div class="act"><button type="button" class="btn sec" id="cx">Annulla</button>${fresh.length?'<button type="button" class="btn" id="go">Importa '+fresh.length+'</button>':""}</div>`;
 $("#cx").onclick=()=>$("#dlg").close();
 if(fresh.length)$("#go").onclick=()=>{fresh.forEach(o=>db.contacts.push({id:uid(),...o}));save();$("#dlg").close();view="contacts";render()}}
 function dati(){$("#frm").innerHTML=`<h2 style="margin:0">Dati e backup</h2><label for="fcsv">Importa contatti da file CSV</label><input type="file" id="fcsv" accept=".csv,.txt,text/csv"><label for="fjson">Ripristina un backup</label><input type="file" id="fjson" accept=".json,application/json"><div class="act" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn sec" id="xb">Esporta backup</button><button type="button" class="btn sec" id="xc">Esporta contatti CSV</button><button type="button" class="btn" id="cl">Chiudi</button></div>`;
 $("#cl").onclick=()=>$("#dlg").close();
 $("#xb").onclick=()=>dl(`gestionale-backup-${day()}.json`,JSON.stringify(db),"application/json");
-$("#xc").onclick=()=>{const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const rows=[["Nome","Azienda","Email","Telefono"],...db.contacts.map(c=>[c.n,c.az,c.em,c.tel])];dl(`contatti-${day()}.csv`,"\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv")};
+$("#xc").onclick=()=>{const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const rows=[["Nome","Azienda","Email","Telefono","Zona","Mandante"],...db.contacts.map(c=>[c.n,c.az,c.em,c.tel,c.z,c.m])];dl(`contatti-${day()}.csv`,"\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv")};
 $("#fcsv").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const rows=parseCSV(await readText(f));if(!rows.length)throw 0;preview(mapRows(rows))}catch(x){alert("Non riesco a leggere il file. Salvalo come CSV (UTF-8) e riprova.")}};
 $("#fjson").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await readText(f));if(!["leads","contacts","products","quotes"].every(k=>Array.isArray(o[k])))throw 0;if(!confirm("Sostituire tutti i dati attuali con quelli del backup?"))return;db=o;save();$("#dlg").close();render()}catch(x){alert("Il file non è un backup valido.")}};
 $("#dlg").showModal()}
