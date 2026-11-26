@@ -1,0 +1,12 @@
+GESTIONALE PWA - ISTRUZIONI
+
+1. Crea un account su github.com e attiva l'autenticazione a due fattori.
+2. Crea un nuovo repository PUBBLICO con un nome neutro (es. "gestionale").
+3. Add file > Upload files: carica TUTTI i file di questa cartella
+   (index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, apple-touch-icon.png).
+4. Settings > Pages: scegli il ramo "main", cartella "/ (root)", Save.
+5. Dopo 1-2 minuti apri in Safari l'indirizzo https://TUONOME.github.io/gestionale/
+6. Condividi > Aggiungi a Home.
+
+NON caricare mai su GitHub backup o file con dati reali dei clienti.
+Gli aggiornamenti: sostituisci i file con lo stesso nome; riapri l'app due volte per vedere la novita'.

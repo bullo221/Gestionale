@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Gestionale</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gestionale">
+<meta name="theme-color" content="#0f2a5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f1f5fb;--sf:#fff;--ink:#14213a;--mut:#617090;--ln:#d9e2f0;--ac:#1d4fd8;--acs:#dce7fb;--hi:#9cc4ff;--side:#0f2a5c;--sideink:#c9d8f5;--danger:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--sf:#131c30;--ink:#e6edf9;--mut:#8fa0c0;--ln:#24324d;--ac:#6ea0ff;--acs:#172a52;--side:#081020;--sideink:#b7c6e4}}
+:root[data-theme="dark"]{--bg:#0b1220;--sf:#131c30;--ink:#e6edf9;--mut:#8fa0c0;--ln:#24324d;--ac:#6ea0ff;--acs:#172a52;--side:#081020;--sideink:#b7c6e4}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;font-size:16px;display:flex}
+nav{width:200px;flex:none;background:var(--side);color:var(--sideink);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+nav h1{font-size:19px;margin:0 8px 18px;color:#fff;letter-spacing:.2px}
+nav button{all:unset;cursor:pointer;padding:13px 12px;border-radius:10px;font-size:16px;display:flex;justify-content:space-between}
+nav button.on{background:var(--hi);color:#0b1d44;font-weight:600}
+nav button:focus-visible,.btn:focus-visible,.card:focus-visible,tr:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+nav small{opacity:.75}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--ln);background:var(--sf)}
+header h2{margin:0;font-size:22px}
+.btn{all:unset;cursor:pointer;background:var(--ac);color:#fff;padding:11px 18px;border-radius:10px;font-weight:600;font-size:15px}
+.btn.sec{background:var(--acs);color:var(--ac)}
+.btn.del{background:transparent;color:var(--danger)}
+section{flex:1;overflow:auto;padding:20px 24px}
+.kan{display:grid;grid-template-columns:repeat(4,minmax(210px,1fr));gap:14px;align-items:start;min-width:900px}
+.col{background:var(--acs);border-radius:12px;padding:10px}
+.col h3{margin:4px 6px 10px;font-size:15px;display:flex;justify-content:space-between}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer}
+.card b{display:block;margin-bottom:4px}.card span{color:var(--mut);font-size:14px}
+.card .mv{display:flex;gap:6px;margin-top:10px}
+.card .mv button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px;border-radius:8px;background:var(--bg);font-size:14px}
+.wrap{overflow-x:auto;border:1px solid var(--ln);border-radius:12px;background:var(--sf)}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--ln)}
+th{color:var(--mut);font-weight:500;font-size:14px}tr.r{cursor:pointer}tr.r:last-child td{border:0}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;background:var(--acs);color:var(--ac);font-size:13px}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+.kpi{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}.kpi div{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px 18px}.kpi b{font-size:20px;display:block}.kpi span{color:var(--mut);font-size:14px}
+dialog{border:0;border-radius:16px;padding:22px;width:min(460px,92vw);background:var(--sf);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink)}
+.act{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+@media (max-width:700px){nav{width:76px}nav h1,nav small{display:none}nav button{font-size:13px;padding:12px 6px;justify-content:center}}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main><header><h2 id="ttl"></h2><div style="display:flex;gap:8px"><button class="btn sec" id="dati">Dati</button><button class="btn" id="add">Nuovo</button></div></header><section id="v"></section></main>
+<dialog id="dlg"><form method="dialog" id="frm" onsubmit="return false"></form></dialog>
+<script>
+const ST=["Nuovo","Qualificato","Proposta","Vinto"];
+const SEED={leads:[{id:"a1",t:"Fornitura gruppo 60 kVA",c:"Rossi Impianti",v:18500,s:0},{id:"a2",t:"Manutenzione annuale",c:"Bianchi Srl",v:2400,s:1},{id:"a3",t:"Installazione cantiere",c:"Verdi Costruzioni",v:34000,s:2},{id:"a4",t:"Noleggio 30 giorni",c:"Rossi Impianti",v:3900,s:3}],
+contacts:[{id:"c1",n:"Marco Rossi",az:"Rossi Impianti",em:"marco@rossi.example",tel:"011 000 0001"},{id:"c2",n:"Laura Bianchi",az:"Bianchi Srl",em:"laura@bianchi.example",tel:"010 000 0002"}],
+products:[{id:"p1",n:"Gruppo elettrogeno 60 kVA",sku:"GE-060",p:18500},{id:"p2",n:"Quadro di commutazione",sku:"QC-01",p:2100},{id:"p3",n:"Canone manutenzione annuale",sku:"MN-12",p:900}],
+quotes:[{id:"q1",cl:"c1",pr:"p1",q:1,st:"Bozza"}]};
+let db,view="crm";
+try{const x=localStorage.getItem("gest1");db=x?JSON.parse(x):null}catch(e){}
+if(!db)db=JSON.parse(JSON.stringify(SEED));
+const save=()=>{try{localStorage.setItem("gest1",JSON.stringify(db))}catch(e){}};
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,8);
+const eur=n=>Number(n||0).toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cName=id=>(db.contacts.find(x=>x.id===id)||{}).n||"—",pObj=id=>db.products.find(x=>x.id===id)||{n:"—",p:0};
+const qTot=q=>pObj(q.pr).p*q.q*1.22;
+const VIEWS={
+crm:{t:"Trattative",b:"Nuova trattativa",k:"leads",f:()=>[["t","Titolo"],["c","Cliente"],["v","Valore (€)","number"],["s","Fase","select",ST.map((x,i)=>[i,x])]],def:{t:"",c:"",v:0,s:0}},
+contacts:{t:"Contatti",b:"Nuovo contatto",k:"contacts",f:()=>[["n","Nome"],["az","Azienda"],["em","Email"],["tel","Telefono"]],def:{n:"",az:"",em:"",tel:""}},
+products:{t:"Prodotti",b:"Nuovo prodotto",k:"products",f:()=>[["n","Nome"],["sku","Codice"],["p","Prezzo (€)","number"]],def:{n:"",sku:"",p:0}},
+quotes:{t:"Preventivi",b:"Nuovo preventivo",k:"quotes",f:()=>[["cl","Cliente","select",db.contacts.map(c=>[c.id,c.n])],["pr","Prodotto","select",db.products.map(p=>[p.id,p.n])],["q","Quantità","number"],["st","Stato","select",["Bozza","Inviato","Confermato"].map(x=>[x,x])]],def:{cl:"",pr:"",q:1,st:"Bozza"}}
+};
+function nav(){const n={crm:db.leads.length,contacts:db.contacts.length,products:db.products.length,quotes:db.quotes.length};
+$("#nav").innerHTML="<h1>Gestionale</h1>"+Object.keys(VIEWS).map(k=>`<button data-v="${k}" class="${k===view?"on":""}">${VIEWS[k].t}<small>${n[k]}</small></button>`).join("")}
+function render(){nav();const V=VIEWS[view];$("#ttl").textContent=V.t;$("#add").textContent=V.b;let h="";
+if(view==="crm"){const tot=db.leads.reduce((a,l)=>a+Number(l.v),0),won=db.leads.filter(l=>l.s===3).reduce((a,l)=>a+Number(l.v),0);
+h=`<div class="kpi"><div><b>${eur(tot)}</b><span>In pipeline</span></div><div><b>${eur(won)}</b><span>Vinto</span></div></div><div style="overflow-x:auto"><div class="kan">`+ST.map((s,i)=>{const L=db.leads.filter(l=>l.s===i);
+return `<div class="col"><h3>${s}<span>${eur(L.reduce((a,l)=>a+Number(l.v),0))}</span></h3>`+L.map(l=>`<div class="card" tabindex="0" data-e="${l.id}"><b>${esc(l.t)}</b><span>${esc(l.c)} · ${eur(l.v)}</span><div class="mv">${i>0?`<button data-m="${l.id}" data-d="-1">‹ Indietro</button>`:""}${i<3?`<button data-m="${l.id}" data-d="1">Avanti ›</button>`:""}</div></div>`).join("")+"</div>"}).join("")+"</div></div>"}
+else{const rows=db[V.k];const H={contacts:["Nome","Azienda","Email","Telefono"],products:["Nome","Codice","Prezzo"],quotes:["Cliente","Prodotto","Q.tà","Totale IVA incl.","Stato"]}[view];
+const R=r=>view==="contacts"?[r.n,r.az,r.em,r.tel]:view==="products"?[r.n,r.sku,eur(r.p)]:[cName(r.cl),pObj(r.pr).n,r.q,eur(qTot(r)),`<span class="tag">${esc(r.st)}</span>`];
+h=rows.length?`<div class="wrap"><table><tr>${H.map(x=>`<th>${x}</th>`).join("")}</tr>`+rows.map(r=>`<tr class="r" tabindex="0" data-e="${r.id}">${R(r).map((c,i)=>`<td>${i===4&&view==="quotes"?c:esc(c)}</td>`).join("")}</tr>`).join("")+"</table></div>":`<div class="empty">Ancora nessun elemento. Tocca “${V.b}” per aggiungerne uno.</div>`}
+$("#v").innerHTML=h}
+function form(id){const V=VIEWS[view],list=db[V.k];let it=id?list.find(x=>x.id===id):null;
+if(view==="quotes"&&(!db.contacts.length||!db.products.length)){alert("Aggiungi prima almeno un contatto e un prodotto.");return}
+const val=it||{...V.def,...(view==="quotes"?{cl:db.contacts[0].id,pr:db.products[0].id}:{})};
+$("#frm").innerHTML=`<h2 style="margin:0">${it?"Modifica":V.b}</h2>`+V.f().map(([k,l,t,o])=>`<label for="f_${k}">${l}</label>`+(t==="select"?`<select id="f_${k}">${o.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(val[k])?"selected":""}>${esc(b)}</option>`).join("")}</select>`:`<input id="f_${k}" type="${t==="number"?"number":"text"}" inputmode="${t==="number"?"decimal":"text"}" value="${esc(val[k])}">`)).join("")+`<div class="act">${it?'<button type="button" class="btn del" id="del">Elimina</button>':""}<button type="button" class="btn sec" id="cx">Annulla</button><button type="button" class="btn" id="ok">Salva</button></div>`;
+$("#cx").onclick=()=>$("#dlg").close();
+$("#ok").onclick=()=>{const o=it||{id:uid()};V.f().forEach(([k,,t])=>{let v=$("#f_"+k).value;if(t==="number")v=parseFloat(v)||0;else if(k==="s")v=+v;o[k]=v});if(view==="crm")o.s=+o.s;if(!it)list.push(o);save();$("#dlg").close();render()};
+if(it)$("#del").onclick=()=>{db[V.k]=list.filter(x=>x.id!==id);save();$("#dlg").close();render()};
+$("#dlg").showModal()}
+document.addEventListener("click",e=>{const v=e.target.closest("[data-v]");if(v){view=v.dataset.v;render();return}
+const m=e.target.closest("[data-m]");if(m){const l=db.leads.find(x=>x.id===m.dataset.m);l.s=Math.max(0,Math.min(3,l.s+ +m.dataset.d));save();render();return}
+const ed=e.target.closest("[data-e]");if(ed)form(ed.dataset.e)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"){const ed=e.target.closest&&e.target.closest("[data-e]");if(ed)form(ed.dataset.e)}});
+$("#add").onclick=()=>form();
+const dl=(n,t,m)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
+const day=()=>new Date().toISOString().slice(0,10);
+const SYN={n:["nome","name","nominativo","nome e cognome","cognome e nome","contatto","referente"],az:["azienda","società","societa","ragione sociale","company","ditta"],em:["email","e-mail","mail","posta elettronica"],tel:["telefono","tel","cellulare","cell","phone","mobile"]};
+function parseCSV(t){t=t.replace(/^\ufeff/,"");const first=t.split(/\r?\n/)[0]||"";const sep=[";",",","\t"].map(s=>[s,first.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+const rows=[];let r=[],c="",q=false;
+for(let i=0;i<t.length;i++){const ch=t[i];
+if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+else if(ch==='"')q=true;
+else if(ch===sep){r.push(c);c=""}
+else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);rows.push(r);r=[];c=""}
+else c+=ch}
+if(c!==""||r.length){r.push(c);rows.push(r)}
+return rows.filter(r=>r.some(x=>x.trim()))}
+function mapRows(rows){const h=rows[0].map(x=>x.trim().toLowerCase()),idx={};
+for(const k in SYN){const i=h.findIndex(x=>SYN[k].includes(x));if(i>=0)idx[k]=i}
+let body=rows.slice(1);
+if(!Object.keys(idx).length){idx.n=0;idx.az=1;idx.em=2;idx.tel=3;body=rows}
+return body.map(r=>{const o={};for(const k of ["n","az","em","tel"])o[k]=idx[k]>=0?(r[idx[k]]||"").trim():"";return o}).filter(o=>o.n||o.az||o.em)}
+const ckey=o=>o.em?o.em.toLowerCase():((o.n||"")+"|"+(o.az||"")).toLowerCase();
+async function readText(f){const b=await f.arrayBuffer();try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch(e){return new TextDecoder("windows-1252").decode(b)}}
+function preview(list){const have=new Set(db.contacts.map(ckey)),seen=new Set(),fresh=[];let dup=0;
+list.forEach(o=>{const k=ckey(o);if(have.has(k)||seen.has(k))dup++;else{seen.add(k);fresh.push(o)}});
+$("#frm").innerHTML=`<h2 style="margin:0">Anteprima importazione</h2><p>Righe lette: <b>${list.length}</b><br>Nuovi contatti: <b>${fresh.length}</b><br>Già presenti o doppi (saltati): <b>${dup}</b></p>`+(fresh.length?`<div class="wrap"><table style="min-width:0">${fresh.slice(0,5).map(o=>`<tr><td>${esc(o.n)}<br><small>${esc(o.az)}</small></td><td><small>${esc(o.em)}<br>${esc(o.tel)}</small></td></tr>`).join("")}</table></div><p style="color:var(--mut);font-size:14px">Controlla le prime righe: se le colonne sono sbagliate, annulla e correggi il file.</p>`:"")+`<div class="act"><button type="button" class="btn sec" id="cx">Annulla</button>${fresh.length?'<button type="button" class="btn" id="go">Importa '+fresh.length+'</button>':""}</div>`;
+$("#cx").onclick=()=>$("#dlg").close();
+if(fresh.length)$("#go").onclick=()=>{fresh.forEach(o=>db.contacts.push({id:uid(),...o}));save();$("#dlg").close();view="contacts";render()}}
+function dati(){$("#frm").innerHTML=`<h2 style="margin:0">Dati e backup</h2><label for="fcsv">Importa contatti da file CSV</label><input type="file" id="fcsv" accept=".csv,.txt,text/csv"><label for="fjson">Ripristina un backup</label><input type="file" id="fjson" accept=".json,application/json"><div class="act" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn sec" id="xb">Esporta backup</button><button type="button" class="btn sec" id="xc">Esporta contatti CSV</button><button type="button" class="btn" id="cl">Chiudi</button></div>`;
+$("#cl").onclick=()=>$("#dlg").close();
+$("#xb").onclick=()=>dl(`gestionale-backup-${day()}.json`,JSON.stringify(db),"application/json");
+$("#xc").onclick=()=>{const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const rows=[["Nome","Azienda","Email","Telefono"],...db.contacts.map(c=>[c.n,c.az,c.em,c.tel])];dl(`contatti-${day()}.csv`,"\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv")};
+$("#fcsv").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const rows=parseCSV(await readText(f));if(!rows.length)throw 0;preview(mapRows(rows))}catch(x){alert("Non riesco a leggere il file. Salvalo come CSV (UTF-8) e riprova.")}};
+$("#fjson").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await readText(f));if(!["leads","contacts","products","quotes"].every(k=>Array.isArray(o[k])))throw 0;if(!confirm("Sostituire tutti i dati attuali con quelli del backup?"))return;db=o;save();$("#dlg").close();render()}catch(x){alert("Il file non è un backup valido.")}};
+$("#dlg").showModal()}
+$("#dati").onclick=dati;
+if("serviceWorker" in navigator)addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}});
+render();
+</script>
+</body>
+</html>
